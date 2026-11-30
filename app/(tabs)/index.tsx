@@ -283,6 +283,72 @@ export default function MyPlanScreen() {
         <View style={styles.recommendationHeader}>
           <Text style={styles.greetingText}>{greeting}</Text>
         </View>
+
+        {/* Dedicated Now Playing Section Card */}
+        {activeTrack && (
+          <View style={styles.homeNowPlayingCard}>
+            <View style={styles.homeNowPlayingBadgeRow}>
+              <View style={styles.liveBadge}>
+                <View style={[styles.liveDot, { backgroundColor: isPlaying ? '#87BA86' : '#F5A623' }]} />
+                <Text style={styles.liveBadgeText}>
+                  {isPlaying ? 'NOW PLAYING' : 'AUDIO PAUSED'}
+                </Text>
+              </View>
+              <Text style={styles.trackTypeLabel}>
+                {activeTrack.type === 'meditation' ? 'Meditation' : 'Ambient Sound'}
+              </Text>
+            </View>
+
+            <View style={styles.homeNowPlayingBody}>
+              <TouchableOpacity 
+                style={styles.homeNowPlayingMain}
+                activeOpacity={0.8}
+                onPress={() => {
+                  if (activeTrack.meditationId) {
+                    router.push(`/meditation/session?id=${activeTrack.meditationId}`);
+                  } else if (activeTrack.type === 'sound') {
+                    router.push('/(tabs)/sounds');
+                  }
+                }}
+              >
+                <View style={styles.homeNowPlayingIconWrap}>
+                  <Feather 
+                    name={activeTrack.type === 'meditation' ? 'compass' : 'music'} 
+                    size={20} 
+                    color="#FFFFFF" 
+                  />
+                </View>
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={styles.homeNowPlayingTitle} numberOfLines={1}>
+                    {activeTrack.title}
+                  </Text>
+                  <Text style={styles.homeNowPlayingSubtitle} numberOfLines={1}>
+                    {activeTrack.subtitle || 'Tap to open full session'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+
+              <View style={styles.homeNowPlayingControls}>
+                <TouchableOpacity 
+                  style={styles.homePlayPauseBtn}
+                  onPress={togglePlayPause}
+                >
+                  <FontAwesome 
+                    name={isPlaying ? 'pause' : 'play'} 
+                    size={14} 
+                    color="#FFFFFF" 
+                  />
+                </TouchableOpacity>
+                <TouchableOpacity 
+                  style={styles.homeStopBtn}
+                  onPress={stopPlayback}
+                >
+                  <Feather name="x" size={18} color="#9AA0B1" />
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        )}
         <Text style={styles.sectionTitle}>{t('recommendedForYou')}</Text>
         <View style={styles.recommendationContainer}>
           {renderTopCard({...recommendedCategory, isLast: true}, TOP_CARD_WIDTH)}
@@ -393,56 +459,6 @@ export default function MyPlanScreen() {
           })}
         </ScrollView>
       </ScrollView>
-
-      {/* Now Playing / Active Playback Bar */}
-      {activeTrack && (
-        <View style={styles.nowPlayingBar}>
-          <TouchableOpacity 
-            style={styles.nowPlayingContent}
-            activeOpacity={0.8}
-            onPress={() => {
-              if (activeTrack.meditationId) {
-                router.push(`/meditation/session?id=${activeTrack.meditationId}`);
-              } else if (activeTrack.type === 'sound') {
-                router.push('/(tabs)/sounds');
-              }
-            }}
-          >
-            <View style={styles.nowPlayingIconBox}>
-              <Feather 
-                name={activeTrack.type === 'meditation' ? 'compass' : 'music'} 
-                size={20} 
-                color="#FFFFFF" 
-              />
-            </View>
-            <View style={styles.nowPlayingInfo}>
-              <Text style={styles.nowPlayingTitle} numberOfLines={1}>
-                {activeTrack.title}
-              </Text>
-              <Text style={styles.nowPlayingSubtitle} numberOfLines={1}>
-                {isPlaying ? '● Playing' : 'Paused'} • {activeTrack.subtitle || 'Tap to view'}
-              </Text>
-            </View>
-          </TouchableOpacity>
-
-          <View style={styles.nowPlayingActions}>
-            <TouchableOpacity 
-              style={styles.nowPlayingPlayBtn} 
-              onPress={togglePlayPause}
-              hitSlop={{ top: 10, right: 10, bottom: 10, left: 10 }}
-            >
-              <FontAwesome name={isPlaying ? "pause" : "play"} size={16} color="#FFFFFF" />
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={styles.nowPlayingCloseBtn} 
-              onPress={stopPlayback}
-              hitSlop={{ top: 10, right: 10, bottom: 10, left: 10 }}
-            >
-              <Feather name="x" size={18} color="rgba(255,255,255,0.7)" />
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
 
       {/* Mood Selection Modal */}
       <Modal visible={moodModalVisible} transparent animationType="fade">
@@ -833,69 +849,94 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  nowPlayingBar: {
-    position: 'absolute',
-    bottom: 12,
-    left: 16,
-    right: 16,
+  homeNowPlayingCard: {
     backgroundColor: '#1E2337',
     borderRadius: 20,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    marginHorizontal: 16,
+    marginBottom: 20,
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: 'rgba(135, 186, 134, 0.35)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  homeNowPlayingBadgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    zIndex: 999,
+    marginBottom: 12,
   },
-  nowPlayingContent: {
+  liveBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(135, 186, 134, 0.15)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 6,
+  },
+  liveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  liveBadgeText: {
+    color: '#87BA86',
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+  },
+  trackTypeLabel: {
+    color: 'rgba(255, 255, 255, 0.5)',
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  homeNowPlayingBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  homeNowPlayingMain: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  nowPlayingIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+  homeNowPlayingIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     backgroundColor: '#3F4E85',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
   },
-  nowPlayingInfo: {
-    flex: 1,
-    paddingRight: 8,
-  },
-  nowPlayingTitle: {
+  homeNowPlayingTitle: {
     color: '#FFFFFF',
-    fontWeight: '600',
-    fontSize: 14,
+    fontWeight: '700',
+    fontSize: 15,
   },
-  nowPlayingSubtitle: {
-    color: 'rgba(255,255,255,0.6)',
+  homeNowPlayingSubtitle: {
+    color: 'rgba(255, 255, 255, 0.65)',
     fontSize: 12,
     marginTop: 2,
   },
-  nowPlayingActions: {
+  homeNowPlayingControls: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  nowPlayingPlayBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  homePlayPauseBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: '#87BA86',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  nowPlayingCloseBtn: {
-    padding: 6,
+  homeStopBtn: {
+    padding: 8,
   },
 });

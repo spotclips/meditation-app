@@ -9,6 +9,7 @@
  */
 
 import { createAudioPlayer, AudioPlayer, AudioSource, setAudioModeAsync, AudioStatus } from 'expo-audio';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { AudioState, VoiceConfig, BackgroundSound } from '../types/audio';
 
 export type AudioEventListener = (state: AudioState) => void;
@@ -35,15 +36,26 @@ export class AudioManager {
     this.setupAudioMode();
   }
   
-  private async setupAudioMode() {
+  public async setBackgroundPlayMode(shouldPlayInBackground: boolean) {
     try {
       await setAudioModeAsync({
         playsInSilentMode: true,
-        shouldPlayInBackground: true,
+        shouldPlayInBackground,
         interruptionMode: 'duckOthers'
       });
+      console.log('[AudioManager] Audio mode set, shouldPlayInBackground =', shouldPlayInBackground);
     } catch (e) {
       console.warn('[AudioManager] Failed to set audio mode:', e);
+    }
+  }
+
+  private async setupAudioMode() {
+    try {
+      const stored = await AsyncStorage.getItem('USER_BACKGROUND_PLAY_ENABLED');
+      const shouldPlayBg = stored === 'true'; // Default: false (do not play in background)
+      await this.setBackgroundPlayMode(shouldPlayBg);
+    } catch (e) {
+      console.warn('[AudioManager] Failed to setup initial audio mode:', e);
     }
   }
   
@@ -265,6 +277,11 @@ export class AudioManager {
   public pauseAll() {
     this.pauseVoice();
     this.pauseBackground();
+  }
+
+  public stopAll() {
+    this.stopVoice();
+    this.stopBackground();
   }
   
   public destroy() {

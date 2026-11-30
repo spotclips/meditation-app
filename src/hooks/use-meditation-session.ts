@@ -3,6 +3,8 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SessionManager } from '../engine/SessionManager';
 import { getMeditation } from '../content/meditations';
 import type { SessionConfiguration, SessionState } from '../types/session';
@@ -73,11 +75,27 @@ export function useMeditationSession(
       setAudioState(state);
     });
     
+    // Automatically pause active meditation if user leaves app and background audio is disabled
+    const handleAppState = async (nextState: string) => {
+      if (nextState === 'background' || nextState === 'inactive') {
+        try {
+          const stored = await AsyncStorage.getItem('USER_BACKGROUND_PLAY_ENABLED');
+          if (stored !== 'true') {
+            manager.pause();
+          }
+        } catch (e) {
+          manager.pause();
+        }
+      }
+    };
+    const appStateSub = AppState.addEventListener('change', handleAppState);
+
     manager.prepare().then(() => {
       // Auto-start could go here, or let UI handle it
     });
     
     return () => {
+      appStateSub.remove();
       unsubMeditation();
       if (unsubBreathing) unsubBreathing();
       unsubAudio();

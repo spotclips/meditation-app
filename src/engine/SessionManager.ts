@@ -6,7 +6,7 @@
  */
 
 import { MeditationEngine, BreathingEngine } from '../engine';
-import { AudioManager } from '../audio/AudioManager';
+import { AudioManager, globalAudioManager } from '../audio/AudioManager';
 import type { Meditation, MeditationStep } from '../types/meditation';
 import type { SessionConfiguration, SessionState } from '../types/session';
 import type { BreathingState } from '../types/breathing';
@@ -21,7 +21,7 @@ export class SessionManager {
   private meditation: Meditation;
   private config: SessionConfiguration;
   
-  constructor(meditation: Meditation, config: SessionConfiguration) {
+  constructor(meditation: Meditation, config: SessionConfiguration, audioManager: AudioManager = globalAudioManager) {
     this.meditation = meditation;
     this.config = config;
     
@@ -37,8 +37,8 @@ export class SessionManager {
       }
     }
     
-    // 2. Initialize Audio Manager
-    this.audioManager = new AudioManager();
+    // 2. Initialize Audio Manager (uses global singleton for unified playback control)
+    this.audioManager = audioManager;
     
     // Set initial volumes
     this.audioManager.setVoiceVolume(config.voiceVolume ?? 1.0);
@@ -187,6 +187,10 @@ export class SessionManager {
     if (this.breathingEngine) {
       this.breathingEngine.destroy();
     }
-    this.audioManager.destroy();
+    if (this.audioManager === globalAudioManager) {
+      this.audioManager.stopAll();
+    } else {
+      this.audioManager.destroy();
+    }
   }
 }

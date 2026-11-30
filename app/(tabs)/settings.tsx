@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, Switch, Modal, TouchableOpacity } from 'react-native';
 import { useTranslation } from '../../src/i18n/LanguageContext';
+import { usePlayback } from '../../src/audio/PlaybackContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
 import { colors, spacing, radius, typography, glassShadow } from '../../src/utils/theme';
@@ -12,6 +13,7 @@ export default function SettingsScreen() {
   const [askFeeling, setAskFeeling] = useState(true);
 
   const { t, language, setLanguage } = useTranslation();
+  const { backgroundPlayEnabled, setBackgroundPlayEnabled } = usePlayback();
 
   // Modal State
   const [modalVisible, setModalVisible] = useState(false);
@@ -154,6 +156,21 @@ export default function SettingsScreen() {
               <Switch 
                 value={askFeeling}
                 onValueChange={handleFeelingChange}
+                trackColor={{ false: '#E2E8F0', true: '#87BA86' }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.row}>
+              <View style={{ flex: 1, paddingRight: spacing.md }}>
+                <Text style={styles.rowLabel}>Continue Audio in Background</Text>
+                <Text style={{ fontSize: 12, color: colors.text.tertiary, marginTop: 2 }}>
+                  Keep playing music when screen sleeps or when app is minimized
+                </Text>
+              </View>
+              <Switch 
+                value={backgroundPlayEnabled}
+                onValueChange={setBackgroundPlayEnabled}
                 trackColor={{ false: '#E2E8F0', true: '#87BA86' }}
                 thumbColor="#FFFFFF"
               />

@@ -1,10 +1,11 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { Ionicons, FontAwesome } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { getSelectableSounds } from '../../src/content/background-sounds';
 import { colors } from '../../src/utils/theme';
 import { globalAudioManager } from '../../src/audio/AudioManager';
+import { usePlayback } from '../../src/audio/PlaybackContext';
 import { useTranslation } from '../../src/i18n/LanguageContext';
 
 const getIconForSound = (sound: any): keyof typeof Ionicons.glyphMap => {
@@ -23,28 +24,34 @@ export default function SoundsScreen() {
   const sounds = getSelectableSounds();
   const [playingId, setPlayingId] = useState<string | null>(null);
   const { t } = useTranslation();
+  const { setActiveTrack, activeTrack, isPlaying } = usePlayback();
 
-  useFocusEffect(
-    useCallback(() => {
-      // Nothing on focus
-      return () => {
-        // Cleanup audio when leaving the tab
-        globalAudioManager.stopBackground();
-        setPlayingId(null);
-      };
-    }, [])
-  );
+  // Sync with global playback state
+  useEffect(() => {
+    if (activeTrack && activeTrack.type === 'sound' && isPlaying) {
+      setPlayingId(activeTrack.id);
+    } else if (!isPlaying) {
+      setPlayingId(null);
+    }
+  }, [activeTrack, isPlaying]);
 
   const togglePlay = async (id: string) => {
     if (playingId === id) {
       globalAudioManager.pauseBackground();
       setPlayingId(null);
+      setActiveTrack(null);
     } else {
       const sound = sounds.find(s => s.id === id);
       if (sound && sound.audioAsset) {
         await globalAudioManager.loadBackground(sound.audioAsset);
         globalAudioManager.playBackground();
         setPlayingId(id);
+        setActiveTrack({
+          id: sound.id,
+          title: sound.name,
+          subtitle: 'Ambient Soundscape',
+          type: 'sound',
+        });
       }
     }
   };

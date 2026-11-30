@@ -17,6 +17,7 @@ import { getMeditation } from '../../src/content/meditations';
 import { getSelectableSounds, getBackgroundSound } from '../../src/content/background-sounds';
 import { useMeditationSession } from '../../src/hooks/use-meditation-session';
 import { formatDuration } from '../../src/utils/time';
+import { usePlayback } from '../../src/audio/PlaybackContext';
 
 // Minimalist colors
 const COLORS = {
@@ -214,6 +215,21 @@ export default function SessionScreen() {
     currentBackgroundSoundId,
   } = useMeditationSession(actualId as string ?? '');
 
+  const { setActiveTrack } = usePlayback();
+
+  // Sync active meditation track with global playback context
+  useEffect(() => {
+    if (meditation) {
+      setActiveTrack({
+        id: meditation.id,
+        title: meditation.name,
+        subtitle: `${Math.round(meditation.durationSeconds / 60)} min meditation`,
+        type: 'meditation',
+        meditationId: meditation.id,
+      });
+    }
+  }, [meditation, setActiveTrack]);
+
 
   const isPaused = sessionState.status === 'paused' || sessionState.status === 'idle';
   const elapsed = sessionState.elapsedSeconds;
@@ -265,6 +281,7 @@ export default function SessionScreen() {
     }
 
     endSession();
+    setActiveTrack(null);
     if (router.canGoBack()) {
       router.back();
     } else {

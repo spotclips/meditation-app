@@ -12,6 +12,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { getSelectableSounds } from '../../src/content/background-sounds';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTranslation } from '../../src/i18n/LanguageContext';
+import { usePlayback } from '../../src/audio/PlaybackContext';
 
 const categories = [
   { id: 'calm', label: 'Calm', meditationId: 'calm-breathing-5min' },
@@ -30,7 +31,7 @@ const categories = [
 
 function getCategoryCardColor(id: string) {
   const map: Record<string, string> = {
-    'calm': '#82C3D1',
+    'calm': '#B79BCF',
     'stress-relief': '#8993E8',
     'sleep': colors.bg.darkCard,
     'focus': '#FBC576',
@@ -67,6 +68,7 @@ const BOTTOM_CARD_WIDTH = width * 0.86;
 export default function MyPlanScreen() {
   const router = useRouter();
   const { t } = useTranslation();
+  const { activeTrack, isPlaying, togglePlayPause, stopPlayback } = usePlayback();
   const [favouriteIds, setFavouriteIds] = useState<string[]>([]);
   const [userName, setUserName] = useState<string>('');
   const [mood, setMood] = useState<string | null>(null);
@@ -391,6 +393,56 @@ export default function MyPlanScreen() {
           })}
         </ScrollView>
       </ScrollView>
+
+      {/* Now Playing / Active Playback Bar */}
+      {activeTrack && (
+        <View style={styles.nowPlayingBar}>
+          <TouchableOpacity 
+            style={styles.nowPlayingContent}
+            activeOpacity={0.8}
+            onPress={() => {
+              if (activeTrack.meditationId) {
+                router.push(`/meditation/session?id=${activeTrack.meditationId}`);
+              } else if (activeTrack.type === 'sound') {
+                router.push('/(tabs)/sounds');
+              }
+            }}
+          >
+            <View style={styles.nowPlayingIconBox}>
+              <Feather 
+                name={activeTrack.type === 'meditation' ? 'compass' : 'music'} 
+                size={20} 
+                color="#FFFFFF" 
+              />
+            </View>
+            <View style={styles.nowPlayingInfo}>
+              <Text style={styles.nowPlayingTitle} numberOfLines={1}>
+                {activeTrack.title}
+              </Text>
+              <Text style={styles.nowPlayingSubtitle} numberOfLines={1}>
+                {isPlaying ? '● Playing' : 'Paused'} • {activeTrack.subtitle || 'Tap to view'}
+              </Text>
+            </View>
+          </TouchableOpacity>
+
+          <View style={styles.nowPlayingActions}>
+            <TouchableOpacity 
+              style={styles.nowPlayingPlayBtn} 
+              onPress={togglePlayPause}
+              hitSlop={{ top: 10, right: 10, bottom: 10, left: 10 }}
+            >
+              <FontAwesome name={isPlaying ? "pause" : "play"} size={16} color="#FFFFFF" />
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.nowPlayingCloseBtn} 
+              onPress={stopPlayback}
+              hitSlop={{ top: 10, right: 10, bottom: 10, left: 10 }}
+            >
+              <Feather name="x" size={18} color="rgba(255,255,255,0.7)" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
 
       {/* Mood Selection Modal */}
       <Modal visible={moodModalVisible} transparent animationType="fade">
@@ -780,5 +832,70 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.25)',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  nowPlayingBar: {
+    position: 'absolute',
+    bottom: 12,
+    left: 16,
+    right: 16,
+    backgroundColor: '#1E2337',
+    borderRadius: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    zIndex: 999,
+  },
+  nowPlayingContent: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  nowPlayingIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#3F4E85',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  nowPlayingInfo: {
+    flex: 1,
+    paddingRight: 8,
+  },
+  nowPlayingTitle: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  nowPlayingSubtitle: {
+    color: 'rgba(255,255,255,0.6)',
+    fontSize: 12,
+    marginTop: 2,
+  },
+  nowPlayingActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  nowPlayingPlayBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#87BA86',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  nowPlayingCloseBtn: {
+    padding: 6,
   },
 });
